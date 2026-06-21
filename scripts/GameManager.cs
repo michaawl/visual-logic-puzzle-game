@@ -194,13 +194,16 @@ public partial class GameManager : Control
         _hintLabel.Visible = false;
         panel.AddChild(_hintLabel);
 
-        // Command palette: compact symbol buttons, meaning shown via tooltip.
+        panel.AddChild(MakeSectionHeader("①", "Tippe auf eine der 3 Karten"));
+
         var palette = new HBoxContainer();
         palette.AddThemeConstantOverride("separation", 10);
-        palette.AddChild(MakePaletteButton("▲", "Vorwärts", () => AddCommand(CommandType.Forward)));
-        palette.AddChild(MakePaletteButton("↺", "Links drehen", () => AddCommand(CommandType.TurnLeft)));
-        palette.AddChild(MakePaletteButton("↻", "Rechts drehen", () => AddCommand(CommandType.TurnRight)));
+        palette.AddChild(MakePaletteButton("▲", "Vorwärts", ColRobot, () => AddCommand(CommandType.Forward)));
+        palette.AddChild(MakePaletteButton("↺", "Links", ColGoal, () => AddCommand(CommandType.TurnLeft)));
+        palette.AddChild(MakePaletteButton("↻", "Rechts", ColAccent, () => AddCommand(CommandType.TurnRight)));
         panel.AddChild(palette);
+
+        panel.AddChild(MakeSectionHeader("②", "Deine Abfolge"));
 
         var scroll = new ScrollContainer
         {
@@ -213,6 +216,8 @@ public partial class GameManager : Control
         _programList.AddThemeConstantOverride("separation", 4);
         scroll.AddChild(_programList);
         panel.AddChild(scroll);
+
+        panel.AddChild(MakeSectionHeader("③", "Ausführen"));
 
         var controls = new HBoxContainer();
         controls.AddThemeConstantOverride("separation", 10);
@@ -365,17 +370,43 @@ public partial class GameManager : Control
         for (int i = 0; i < _program.Count; i++)
         {
             int idx = i;
-            var btn = new Button
-            {
-                Text = $"{i + 1}.  {Describe(_program[i])}     ✕",
-                TooltipText = "Klick zum Entfernen",
-                CustomMinimumSize = new Vector2(PanelW - 24, 34),
-            };
-            btn.AddThemeFontSizeOverride("font_size", 16);
-            btn.Alignment = HorizontalAlignment.Left;
-            btn.Pressed += () => RemoveCommand(idx);
-            _programList.AddChild(btn);
+            _programList.AddChild(MakeProgramRow(i + 1, _program[i], () => RemoveCommand(idx)));
         }
+    }
+
+    // A single sequence step rendered as a bordered "card": number badge on the
+    // left, the command, and an ✕ to remove it. The whole card is clickable.
+    private Button MakeProgramRow(int number, CommandType cmd, System.Action onPressed)
+    {
+        var btn = new Button
+        {
+            Text = $"   {number}     {Describe(cmd)}",
+            TooltipText = "Klick zum Entfernen",
+            CustomMinimumSize = new Vector2(PanelW - 24, 42),
+        };
+        btn.AddThemeFontSizeOverride("font_size", 17);
+        btn.Alignment = HorizontalAlignment.Left;
+        btn.AddThemeColorOverride("font_color", ColText);
+        btn.AddThemeColorOverride("font_hover_color", ColText);
+
+        StyleBoxFlat Box(Color bg, Color border)
+        {
+            var sb = new StyleBoxFlat { BgColor = bg, BorderColor = border };
+            sb.SetCornerRadiusAll(8);
+            sb.SetBorderWidthAll(1);
+            sb.ContentMarginLeft = 12;
+            sb.ContentMarginRight = 12;
+            sb.ContentMarginTop = 6;
+            sb.ContentMarginBottom = 6;
+            return sb;
+        }
+
+        btn.AddThemeStyleboxOverride("normal", Box(new Color("2b2f44"), new Color("3a3f58")));
+        btn.AddThemeStyleboxOverride("hover", Box(new Color("3a3050"), ColAccent));
+        btn.AddThemeStyleboxOverride("pressed", Box(new Color("1b1d29"), ColAccent));
+        btn.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        btn.Pressed += onPressed;
+        return btn;
     }
 
     private void RemoveCommand(int index)
@@ -712,15 +743,47 @@ public partial class GameManager : Control
         return l;
     }
 
-    private Button MakePaletteButton(string symbol, string tooltip, System.Action onPressed)
+    // A small numbered section header ("①  Tippe auf …") that breaks the panel
+    // into clear, ordered steps.
+    private Control MakeSectionHeader(string number, string title)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 8);
+        var num = MakeLabel(number, 20, ColGoal);
+        row.AddChild(num);
+        row.AddChild(MakeLabel(title, 18, ColText));
+        return row;
+    }
+
+    // A command "card": big symbol over its name, in its own accent colour and a
+    // matching border so it clearly reads as a tappable button.
+    private Button MakePaletteButton(string symbol, string label, Color tint, System.Action onPressed)
     {
         var b = new Button
         {
-            Text = symbol,
-            TooltipText = tooltip,
-            CustomMinimumSize = new Vector2(146, 56),
+            Text = $"{symbol}\n{label}",
+            TooltipText = label,
+            CustomMinimumSize = new Vector2(146, 72),
         };
-        b.AddThemeFontSizeOverride("font_size", 26);
+        b.AddThemeFontSizeOverride("font_size", 24);
+        b.AddThemeColorOverride("font_color", tint);
+        b.AddThemeColorOverride("font_hover_color", ColText);
+        b.AddThemeColorOverride("font_pressed_color", ColText);
+
+        StyleBoxFlat Box(Color bg, Color border)
+        {
+            var sb = new StyleBoxFlat { BgColor = bg, BorderColor = border };
+            sb.SetCornerRadiusAll(12);
+            sb.SetBorderWidthAll(2);
+            sb.SetContentMarginAll(8);
+            return sb;
+        }
+
+        b.AddThemeStyleboxOverride("normal", Box(new Color("2b2f44"), tint));
+        b.AddThemeStyleboxOverride("hover", Box(tint.Darkened(0.35f), tint));
+        b.AddThemeStyleboxOverride("pressed", Box(new Color("1b1d29"), tint));
+        b.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+
         b.Pressed += onPressed;
         _editButtons.Add(b);
         return b;
