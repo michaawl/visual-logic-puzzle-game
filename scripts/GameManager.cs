@@ -65,6 +65,9 @@ public partial class GameManager : Control
     private readonly List<CommandType> _program = new();
     private bool _running;
 
+    // Audio feedback (moving, crashing, solving).
+    private Sfx _sfx;
+
     // ---- Persistence (progress across sessions) ----
     private const string SavePath = "user://progress.json";
     private const string TutorialFlagPath = "user://tutorial_seen.flag";
@@ -76,6 +79,8 @@ public partial class GameManager : Control
     public override void _Ready()
     {
         LoadProgress();
+        _sfx = new Sfx();
+        AddChild(_sfx);
         BuildUi();
         LoadLevel(0);
 
@@ -480,7 +485,10 @@ public partial class GameManager : Control
             else if (_robotRow == _goalRow && _robotCol == _goalCol)
                 Win();
             else
+            {
+                _sfx?.Fail();
                 SetFeedback("Fast! Der Roboter hat das Ziel nicht erreicht.", ColWarn);
+            }
         }
         finally
         {
@@ -493,6 +501,7 @@ public partial class GameManager : Control
 
     private async System.Threading.Tasks.Task MoveTo(Vector2 target)
     {
+        _sfx?.Move();
         var t = CreateTween();
         t.TweenProperty(_robot, "position", target, 0.25)
             .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
@@ -501,6 +510,7 @@ public partial class GameManager : Control
 
     private async System.Threading.Tasks.Task Rotate(float delta)
     {
+        _sfx?.Turn();
         var t = CreateTween();
         t.TweenProperty(_robot, "rotation", _robot.Rotation + delta, 0.2)
             .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.InOut);
@@ -514,6 +524,7 @@ public partial class GameManager : Control
         Vector2 into = CellCenter(_robotRow + dr, _robotCol + dc);
         Vector2 partial = here.Lerp(into, 0.35f);
 
+        _sfx?.Bump();
         _robot.Modulate = ColAccent;
         var t = CreateTween();
         t.TweenProperty(_robot, "position", partial, 0.1);
@@ -525,6 +536,7 @@ public partial class GameManager : Control
     private void Win()
     {
         _solved = true;
+        _sfx?.Win();
         SetFeedback($"Geschafft mit {_program.Count} Befehlen!", ColGood);
 
         if (!_best.TryGetValue(_levelIndex, out int prev) || _program.Count < prev)
@@ -620,9 +632,6 @@ public partial class GameManager : Control
     private void UpdateProgressLabels()
     {
         _progressLabel.Text = $"Gelöste Level: {_best.Count}/{LevelLibrary.Levels.Count}";
-        _bestLabel.Text = _best.TryGetValue(_levelIndex, out int b)
-            ? $"Bestleistung dieses Level: {b} Befehle"
-            : "Bestleistung dieses Level: –";
     }
 
     // ======================================================================

@@ -1,8 +1,8 @@
-[gd_scene format=3 uid="uid://bvlpqgame001"]
+[gd_scene format=3 uid="uid://b8hiedndu7df2"]
 
-[ext_resource type="Script" uid="uid://ddj1bk3ynq8q" path="res://scripts/MainMenu.cs" id="1_menu"]
+[ext_resource type="Script" path="res://scripts/MainMenu.cs" id="1_menu"]
 
-[node name="MainMenu" type="Control" unique_id=901468875]
+[node name="MainMenu" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

@@ -74,6 +74,9 @@ public partial class ConditionalsManager : Control
     private bool _running;
     private int _attempts;
 
+    // Audio feedback (moving, crashing, solving).
+    private Sfx _sfx;
+
     // The player's rules: colour char ('r'/'b') -> chosen action.
     private readonly Dictionary<char, RuleAction> _rules = new();
 
@@ -122,6 +125,8 @@ public partial class ConditionalsManager : Control
     public override void _Ready()
     {
         LoadProgress();
+        _sfx = new Sfx();
+        AddChild(_sfx);
         BuildUi();
         LoadLevel(0);
 
@@ -533,7 +538,10 @@ public partial class ConditionalsManager : Control
             else if (reachedGoal)
                 Win();
             else
+            {
+                _sfx?.Fail();
                 SetFeedback("Der Roboter irrt umher und findet kein Ende. Prüfe deine Regeln.", ColWarn);
+            }
         }
         finally
         {
@@ -544,6 +552,7 @@ public partial class ConditionalsManager : Control
 
     private async System.Threading.Tasks.Task MoveTo(Vector2 target)
     {
+        _sfx?.Move();
         var t = CreateTween();
         t.TweenProperty(_robot, "position", target, 0.22)
             .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
@@ -552,6 +561,7 @@ public partial class ConditionalsManager : Control
 
     private async System.Threading.Tasks.Task Rotate(float delta)
     {
+        _sfx?.Turn();
         var t = CreateTween();
         t.TweenProperty(_robot, "rotation", _robot.Rotation + delta, 0.2)
             .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.InOut);
@@ -565,6 +575,7 @@ public partial class ConditionalsManager : Control
         Vector2 into = CellCenter(_robotRow + dr, _robotCol + dc);
         Vector2 partial = here.Lerp(into, 0.35f);
 
+        _sfx?.Bump();
         _robot.Modulate = ColAccent;
         var t = CreateTween();
         t.TweenProperty(_robot, "position", partial, 0.1);
@@ -576,6 +587,7 @@ public partial class ConditionalsManager : Control
     private void Win()
     {
         _solved = true;
+        _sfx?.Win();
         SetFeedback($"Geschafft nach {_attempts} Versuch{(_attempts == 1 ? "" : "en")}!", ColGood);
 
         if (!_best.TryGetValue(_levelIndex, out int prev) || _attempts < prev)
@@ -673,9 +685,6 @@ public partial class ConditionalsManager : Control
     private void UpdateProgressLabels()
     {
         _progressLabel.Text = $"Gelöste Level: {_best.Count}/{Levels.Count}";
-        _bestLabel.Text = _best.TryGetValue(_levelIndex, out int b)
-            ? $"Bestleistung dieses Level: {b} Versuch{(b == 1 ? "" : "e")}"
-            : "Bestleistung dieses Level: –";
     }
 
     // ======================================================================
