@@ -2,9 +2,9 @@ using Godot;
 
 // Main menu: pick a game mode. Visual hierarchy is intentional:
 //  - big app title
-//  - one prominent "hero" card for the playable mode
-//  - small, dimmed tiles for the not-yet-built modes (coming soon)
-// This keeps the screen calm and guides the eye to the one thing you can do.
+//  - one prominent "hero" card for the recommended starting mode
+//  - small tiles for the other modes
+// This keeps the screen calm and guides the eye to the natural entry point.
 public partial class MainMenu : Control
 {
     private static readonly Color ColBackground = new("1b1d29");
@@ -20,9 +20,9 @@ public partial class MainMenu : Control
     private static readonly (string Icon, string Title, string Concept, string Scene)[] Modes =
     {
         ("🤖", "Roboter-Programmierung", "Sequenzierung & Debugging", "res://Game.tscn"),
-        ("🔁", "Schleifen", "Iteration", ""),
-        ("🔀", "Bedingungen", "Conditionals", ""),
-        ("🧩", "Muster", "Mustererkennung", ""),
+        ("↻", "Schleifen", "Iteration", "res://Loops.tscn"),
+        ("◆", "Bedingungen", "Conditionals", "res://Conditionals.tscn"),
+        ("●", "Muster", "Mustererkennung", "res://Patterns.tscn"),
     };
 
     private Label _status;
@@ -59,8 +59,8 @@ public partial class MainMenu : Control
 
         col.AddChild(Spacer(22));
 
-        // ---- Coming soon (small, de-emphasised) ----
-        col.AddChild(MakeSectionLabel("BALD VERFÜGBAR"));
+        // ---- Further modes (small cards) ----
+        col.AddChild(MakeSectionLabel("WEITERE MODI"));
 
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 14);
@@ -116,11 +116,15 @@ public partial class MainMenu : Control
     private Button MakeSmallCard((string Icon, string Title, string Concept, string Scene) mode)
     {
         float w = (ColWidth - 2 * 14) / 3f;
+        bool playable = !string.IsNullOrEmpty(mode.Scene);
         var card = new Button { CustomMinimumSize = new Vector2(w, 112) };
         StyleCard(card, accent: false);
-        card.Modulate = new Color(1, 1, 1, 0.7f);
-        card.Pressed += () =>
-            _status.Text = $"🚧 „{mode.Title}“ ({mode.Concept}) ist in Arbeit – bald verfügbar.";
+        card.Modulate = new Color(1, 1, 1, playable ? 1f : 0.7f);
+        if (playable)
+            card.Pressed += () => GetTree().ChangeSceneToFile(mode.Scene);
+        else
+            card.Pressed += () =>
+                _status.Text = $"„{mode.Title}“ ({mode.Concept}) ist in Arbeit – bald verfügbar.";
 
         var inner = FullRectMargins(12, 12);
         card.AddChild(inner);
@@ -138,7 +142,9 @@ public partial class MainMenu : Control
         name.HorizontalAlignment = HorizontalAlignment.Center;
         box.AddChild(NoMouse(name));
 
-        var badge = MakeLabel("🔒 bald", 12, ColFaint);
+        var badge = playable
+            ? MakeLabel("▶ spielen", 12, ColGood)
+            : MakeLabel("bald verfügbar", 12, ColFaint);
         badge.HorizontalAlignment = HorizontalAlignment.Center;
         box.AddChild(NoMouse(badge));
 

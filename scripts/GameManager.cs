@@ -175,14 +175,14 @@ public partial class GameManager : Control
             Position = new Vector2(PanelX, 36),
             CustomMinimumSize = new Vector2(PanelW, 0),
         };
-        panel.AddThemeConstantOverride("separation", 12);
+        panel.AddThemeConstantOverride("separation", 10);
         AddChild(panel);
 
         _levelTitle = MakeLabel("", 24, ColText);
         panel.AddChild(_levelTitle);
 
         // Per-level hint is collapsed by default (info on demand, less clutter).
-        _hintToggle = new Button { Text = "💡 Tipp anzeigen" };
+        _hintToggle = new Button { Text = "Tipp anzeigen" };
         StyleGhostButton(_hintToggle);
         _hintToggle.Alignment = HorizontalAlignment.Left;
         _hintToggle.Pressed += ToggleHint;
@@ -207,9 +207,9 @@ public partial class GameManager : Control
 
         var scroll = new ScrollContainer
         {
-            CustomMinimumSize = new Vector2(PanelW, 230),
+            CustomMinimumSize = new Vector2(PanelW, 190),
         };
-        var scrollBg = new ColorRect { Color = new Color("1b1d29"), Size = new Vector2(PanelW, 230) };
+        var scrollBg = new ColorRect { Color = new Color("1b1d29"), Size = new Vector2(PanelW, 190) };
         scrollBg.MouseFilter = MouseFilterEnum.Ignore;
         scroll.AddChild(scrollBg);
         _programList = new VBoxContainer { CustomMinimumSize = new Vector2(PanelW - 16, 0) };
@@ -224,12 +224,12 @@ public partial class GameManager : Control
         _runButton = MakeActionButton("▶ Ausführen", ColGood, OnRun);
         controls.AddChild(_runButton);
         controls.AddChild(MakeActionButton("↺ Zurücksetzen", new Color("4a4f6e"), OnReset));
-        controls.AddChild(MakeActionButton("🗑 Leeren", new Color("4a4f6e"), OnClear));
+        controls.AddChild(MakeActionButton("Leeren", new Color("4a4f6e"), OnClear));
         panel.AddChild(controls);
 
-        _feedback = MakeLabel("", 18, ColText);
+        _feedback = MakeLabel("", 17, ColText);
         _feedback.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _feedback.CustomMinimumSize = new Vector2(PanelW, 50);
+        _feedback.CustomMinimumSize = new Vector2(PanelW, 44);
         panel.AddChild(_feedback);
 
         _nextButton = MakeActionButton("Nächstes Level ▶", ColGoal, OnNext);
@@ -275,7 +275,7 @@ public partial class GameManager : Control
         _levelTitle.Text = $"Level {index + 1}/{LevelLibrary.Levels.Count}: {_level.Name}";
         _hintLabel.Text = _level.Hint;
         _hintLabel.Visible = false;
-        _hintToggle.Text = "💡 Tipp anzeigen";
+        _hintToggle.Text = "Tipp anzeigen";
         SetFeedback("", ColText);
         _nextButton.Visible = false;
         UpdateProgressLabels();
@@ -435,7 +435,7 @@ public partial class GameManager : Control
         if (_running) return;
         if (_program.Count == 0)
         {
-            SetFeedback("⚠ Füge zuerst Befehle hinzu (▲ Vorwärts, ↺ Links, ↻ Rechts).", ColWarn);
+            SetFeedback("Füge zuerst Befehle hinzu (▲ Vorwärts, ↺ Links, ↻ Rechts).", ColWarn);
             return;
         }
 
@@ -476,7 +476,7 @@ public partial class GameManager : Control
             }
 
             if (crashed)
-                SetFeedback("💥 Gegen eine Wand gefahren! Prüfe deine Reihenfolge.", ColAccent);
+                SetFeedback("Gegen eine Wand gefahren! Prüfe deine Reihenfolge.", ColAccent);
             else if (_robotRow == _goalRow && _robotCol == _goalCol)
                 Win();
             else
@@ -525,7 +525,7 @@ public partial class GameManager : Control
     private void Win()
     {
         _solved = true;
-        SetFeedback($"🎉 Geschafft mit {_program.Count} Befehlen!", ColGood);
+        SetFeedback($"Geschafft mit {_program.Count} Befehlen!", ColGood);
 
         if (!_best.TryGetValue(_levelIndex, out int prev) || _program.Count < prev)
         {
@@ -533,9 +533,12 @@ public partial class GameManager : Control
             SaveProgress();
         }
 
-        _nextButton.Visible = _levelIndex < LevelLibrary.Levels.Count - 1;
-        if (!_nextButton.Visible)
-            SetFeedback($"🏆 Alle Level gelöst! Letztes mit {_program.Count} Befehlen.", ColGood);
+        // After the last level the button leads back to the menu instead.
+        bool isLast = _levelIndex >= LevelLibrary.Levels.Count - 1;
+        _nextButton.Text = isLast ? "Zurück zum Menü" : "Nächstes Level ▶";
+        _nextButton.Visible = true;
+        if (isLast)
+            SetFeedback($"Alle Level gelöst! Letztes mit {_program.Count} Befehlen.", ColGood);
 
         // Little celebratory pop.
         var t = CreateTween();
@@ -571,6 +574,8 @@ public partial class GameManager : Control
         if (_running) return;
         if (_levelIndex < LevelLibrary.Levels.Count - 1)
             LoadLevel(_levelIndex + 1);
+        else
+            GetTree().ChangeSceneToFile("res://Main.tscn");
     }
 
     // ======================================================================
@@ -626,7 +631,7 @@ public partial class GameManager : Control
     private void ToggleHint()
     {
         _hintLabel.Visible = !_hintLabel.Visible;
-        _hintToggle.Text = _hintLabel.Visible ? "💡 Tipp ausblenden" : "💡 Tipp anzeigen";
+        _hintToggle.Text = _hintLabel.Visible ? "Tipp ausblenden" : "Tipp anzeigen";
     }
 
     private void ShowHelp() => _helpOverlay.Visible = true;
